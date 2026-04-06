@@ -7,36 +7,104 @@
   <link rel="stylesheet" href="/style.css" />
 </head>
 <body>
-  <div class="container">
-    <h1>TaskFlow</h1>
-    <p>Manage your tasks easily</p>
+  <div class="bg-blur blur-one"></div>
+  <div class="bg-blur blur-two"></div>
 
-    <form id="taskForm">
-      <input type="text" id="name" placeholder="Enter task name" required />
-      <select id="status" required>
-        <option value="Pending">Pending</option>
-        <option value="Done">Done</option>
-      </select>
-      <button type="submit">Add Task</button>
-    </form>
+  <div class="page">
+    <div class="app-card">
+      <div class="topbar">
+        <div>
+          <span class="mini-tag">Productivity App</span>
+        </div>
+        <button id="themeToggle" class="theme-toggle" type="button">🌙</button>
+      </div>
 
-    <h2>My Tasks</h2>
-    <ul>
-      <% tasks.forEach(task => { %>
-        <li>
-          <strong><%= task.name %></strong> - <%= task.status %>
-        </li>
-      <% }) %>
-    </ul>
+      <div class="header">
+        <h1>TaskFlow</h1>
+        <p>Plan smart. Work fast. Stay effortlessly organized.</p>
+      </div>
+
+      <div class="stats">
+        <div class="stat-box glass">
+          <h3><%= tasks.length %></h3>
+          <span>Total Tasks</span>
+        </div>
+        <div class="stat-box glass">
+          <h3><%= tasks.filter(task => task.status === "Pending").length %></h3>
+          <span>Pending</span>
+        </div>
+        <div class="stat-box glass">
+          <h3><%= tasks.filter(task => task.status === "Done").length %></h3>
+          <span>Completed</span>
+        </div>
+      </div>
+
+      <form id="taskForm" class="task-form glass">
+        <input type="text" id="name" placeholder="Enter task name" required />
+        <input type="date" id="dueDate" />
+        <select id="status" required>
+          <option value="Pending">Pending</option>
+          <option value="Done">Done</option>
+        </select>
+        <button type="submit">Add Task</button>
+      </form>
+
+      <div class="toolbar glass">
+        <input type="text" id="searchInput" placeholder="Search tasks..." />
+        <select id="filterStatus">
+          <option value="All">All Status</option>
+          <option value="Pending">Pending</option>
+          <option value="Done">Done</option>
+        </select>
+      </div>
+
+      <div class="task-section">
+        <div class="section-head">
+          <h2>My Tasks</h2>
+          <span class="task-count"><%= tasks.length %> items</span>
+        </div>
+
+        <div id="taskList">
+          <% if (tasks.length === 0) { %>
+            <div class="empty-state glass">No tasks yet. Add your first task ✨</div>
+          <% } %>
+
+          <% tasks.forEach(task => { %>
+            <div class="task-card glass" data-name="<%= task.name.toLowerCase() %>" data-status="<%= task.status %>">
+              <div class="task-info">
+                <div class="task-title-row">
+                  <h3><%= task.name %></h3>
+                  <span class="badge <%= task.status === 'Done' ? 'done' : 'pending' %>">
+                    <%= task.status %>
+                  </span>
+                </div>
+                <p>📅 Due Date: <%= task.dueDate || "Not set" %></p>
+              </div>
+
+              <div class="task-actions">
+                <button class="toggle-btn" onclick="toggleTask(<%= task.id %>)" type="button">
+                  <%= task.status === "Pending" ? "✔ Done" : "↺ Undo" %>
+                </button>
+                <button class="delete-btn" onclick="deleteTask(<%= task.id %>)" type="button">🗑 Delete</button>
+              </div>
+            </div>
+          <% }) %>
+        </div>
+      </div>
+    </div>
   </div>
 
   <script>
     const form = document.getElementById("taskForm");
+    const searchInput = document.getElementById("searchInput");
+    const filterStatus = document.getElementById("filterStatus");
+    const themeToggle = document.getElementById("themeToggle");
 
     form.addEventListener("submit", async (e) => {
       e.preventDefault();
 
       const name = document.getElementById("name").value;
+      const dueDate = document.getElementById("dueDate").value;
       const status = document.getElementById("status").value;
 
       const response = await fetch("/tasks", {
@@ -44,7 +112,7 @@
         headers: {
           "Content-Type": "application/json"
         },
-        body: JSON.stringify({ name, status })
+        body: JSON.stringify({ name, dueDate, status })
       });
 
       if (response.ok) {
@@ -52,6 +120,62 @@
       } else {
         alert("Failed to add task");
       }
+    });
+
+    async function deleteTask(id) {
+      const response = await fetch(`/tasks/${id}`, {
+        method: "DELETE"
+      });
+
+      if (response.ok) {
+        window.location.reload();
+      } else {
+        alert("Failed to delete task");
+      }
+    }
+
+    async function toggleTask(id) {
+      const response = await fetch(`/tasks/${id}`, {
+        method: "PUT"
+      });
+
+      if (response.ok) {
+        window.location.reload();
+      } else {
+        alert("Failed to update task");
+      }
+    }
+
+    function filterTasks() {
+      const searchValue = searchInput.value.toLowerCase();
+      const statusValue = filterStatus.value;
+      const taskCards = document.querySelectorAll(".task-card");
+
+      taskCards.forEach(card => {
+        const taskName = card.getAttribute("data-name");
+        const taskStatus = card.getAttribute("data-status");
+
+        const matchesSearch = taskName.includes(searchValue);
+        const matchesStatus = statusValue === "All" || taskStatus === statusValue;
+
+        card.style.display = (matchesSearch && matchesStatus) ? "flex" : "none";
+      });
+    }
+
+    searchInput.addEventListener("input", filterTasks);
+    filterStatus.addEventListener("change", filterTasks);
+
+    const savedTheme = localStorage.getItem("theme");
+    if (savedTheme === "dark") {
+      document.body.classList.add("dark");
+      themeToggle.textContent = "☀️";
+    }
+
+    themeToggle.addEventListener("click", () => {
+      document.body.classList.toggle("dark");
+      const isDark = document.body.classList.contains("dark");
+      localStorage.setItem("theme", isDark ? "dark" : "light");
+      themeToggle.textContent = isDark ? "☀️" : "🌙";
     });
   </script>
 </body>
