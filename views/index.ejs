@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TaskFlow</title>
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+  <div class="container">
+    <h1>TaskFlow</h1>
+    <p>Manage your tasks easily</p>
+
+    <form id="taskForm">
+      <input type="text" id="name" placeholder="Enter task name" required />
+      <select id="status" required>
+        <option value="Pending">Pending</option>
+        <option value="Done">Done</option>
+      </select>
+      <button type="submit">Add Task</button>
+    </form>
+
+    <h2>My Tasks</h2>
+    <ul>
+      <% tasks.forEach(task => { %>
+        <li>
+          <strong><%= task.name %></strong> - <%= task.status %>
+        </li>
+      <% }) %>
+    </ul>
+  </div>
+
+  <script>
+    const form = document.getElementById("taskForm");
+
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+
+      const name = document.getElementById("name").value;
+      const status = document.getElementById("status").value;
+
+      const response = await fetch("/tasks", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({ name, status })
+      });
+
+      if (response.ok) {
+        window.location.reload();
+      } else {
+        alert("Failed to add task");
+      }
+    });
+  </script>
+</body>
+</html>
